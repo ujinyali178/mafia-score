@@ -3,13 +3,13 @@ import sys
 import json
 import os
 
-sys.path.insert(0, '/root')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mafia_engine import ultimate_xg, deep_mc, fixing_red_flags, DARK
 
 def predict_match(home, away):
     xg = ultimate_xg(home, away, neutral=True)
     flags = fixing_red_flags(xg['home_xg'], xg['away_xg'], home, away)
-    mc = deep_mc(xg['home_xg'], xg['away_xg'], home, away, 500000)
+    mc = deep_mc(xg['home_xg'], xg['away_xg'], home, away, 50000)
 
     if mc['home_win'] > mc['away_win'] and mc['home_win'] > mc['draw']:
         verdict = f"1 ({home})"

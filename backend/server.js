@@ -37,23 +37,38 @@ app.get('/api/predict/:home/:away', (req, res) => {
   const home = req.params.home;
   const away = req.params.away;
 
+  console.log(`[predict] Starting prediction: ${home} vs ${away}`);
+
   const py = spawnSync('python3', [
     path.join(__dirname, 'predict.py'), home, away
-  ], { timeout: 120000 });
+  ], { timeout: 180000 });
+
+  console.log(`[predict] Done. status=${py.status} err=${py.error?.message}`);
 
   if (py.error) {
     return res.status(500).json({ error: py.error.message });
   }
 
+  if (py.stderr && py.stderr.toString().trim()) {
+    console.log(`[predict] stderr: ${py.stderr.toString().slice(0, 500)}`);
+  }
+
   const output = py.stdout.toString();
-  const stderr = py.stderr.toString();
+
+  if (!output.trim()) {
+    return res.status(500).json({ error: 'Empty response from engine' });
+  }
 
   try {
     const data = JSON.parse(output);
     if (data.error) return res.status(400).json(data);
     res.json(data);
   } catch (e) {
-    res.status(500).json({ error: 'Parse error', raw: output, stderr });
+    res.status(500).json({
+      error: 'Parse error',
+      raw: output.slice(0, 1000),
+      stderr: py.stderr.toString().slice(0, 500)
+    });
   }
 });
 
