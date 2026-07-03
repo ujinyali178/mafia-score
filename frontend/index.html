@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0d1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<title>Mafia Score</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d0d1a;--bg2:#141428;--bg3:#1a1a35;--card:#1e1e3a;--card-hover:#28284a;--text:#e0e0f0;--text2:#8888aa;--accent:#7c5cfc;--green:#2ecc71;--red:#e74c3c;--yellow:#f1c40f}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.header{background:var(--bg2);border-bottom:1px solid var(--bg3);position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+.logo{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent),#e74c3c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px}
+.subtitle{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.tabs{display:flex;gap:4px;padding:8px 16px 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:8px 14px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s;flex-shrink:0}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.content{flex:1;padding:12px}
+.loading{text-align:center;padding:40px;color:var(--text2);font-size:14px}
+.match-list{display:flex;flex-direction:column;gap:8px}
+.match-card{background:var(--card);border-radius:10px;padding:14px 16px;cursor:pointer;transition:background .2s}
+.match-card:hover{background:var(--card-hover)}
+.match-header{display:flex;justify-content:space-between;margin-bottom:10px}
+.match-stage{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.match-time{font-size:11px;font-weight:700}
+.match-teams{display:flex;flex-direction:column;gap:6px}
+.team-row{display:flex;justify-content:space-between;align-items:center}
+.team-name{font-size:14px;font-weight:600}
+.team-score{font-size:16px;font-weight:800;min-width:28px;text-align:center;padding:2px 8px;border-radius:6px;background:var(--bg2)}
+.team-score.winner{background:rgba(46,204,113,.15);color:var(--green)}
+.team-score.live{background:rgba(231,76,60,.15);color:var(--red);animation:pulse 1.5s infinite}
+.team-score.dash{color:var(--text2)}
+.match-status{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:flex-end;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg2);width:100%;max-width:480px;margin:0 auto;max-height:90vh;overflow-y:auto;border-radius:16px 16px 0 0;animation:slideUp .3s ease-out}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-close{position:absolute;top:12px;right:16px;background:var(--bg3);border:none;color:var(--text2);width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:10}
+.modal-header{padding:24px 20px 20px;text-align:center;position:relative}
+.modal-teams{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
+.modal-team{font-size:18px;font-weight:700}
+.modal-vs{color:var(--text2);font-size:12px;font-weight:600}
+.modal-meta{font-size:11px;color:var(--text2)}
+.modal-loading{padding:40px 20px;text-align:center;color:var(--text2);display:flex;flex-direction:column;align-items:center;gap:12px}
+.spinner{width:32px;height:32px;border:3px solid var(--bg3);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-error{padding:20px;text-align:center;color:var(--red);font-size:14px}
+.prediction-content{padding:0 20px 24px}
+.verdict-banner{background:linear-gradient(135deg,var(--accent),#5a3fd4);border-radius:10px;padding:14px 16px;text-align:center;margin-bottom:16px}
+.verdict-label{font-size:10px;font-weight:700;letter-spacing:2px;opacity:.8;display:block;margin-bottom:4px}
+.verdict-text{font-size:20px;font-weight:800;display:block;margin-bottom:2px}
+.verdict-score{font-size:13px;opacity:.9}
+.xg-row{margin-bottom:16px}
+.xg-total{text-align:center;font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.xg-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.xg-label{font-size:11px;font-weight:600;min-width:70px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xg-fill-bar{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.xg-fill{height:100%;border-radius:4px;transition:width .5s}
+.xg-fill.home{background:var(--accent)}
+.xg-fill.away{background:var(--red)}
+.xg-value{font-size:12px;font-weight:700;min-width:40px;font-variant-numeric:tabular-nums}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stat-card{background:var(--card);border-radius:10px;padding:12px}
+.stat-title{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.stat-row{display:flex;align-items:center;justify-content:space-between;padding:3px 0;font-size:12px}
+.stat-label{color:var(--text2);flex:1}
+.stat-pct{font-weight:700;min-width:36px;text-align:right}
+.stat-pct.green{color:var(--green)}
+.stat-odds{font-size:10px;color:var(--text2);min-width:42px;text-align:right}
+.scores-section{margin-bottom:16px}
+.scores-title{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.scores-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.score-chip{background:var(--card);border-radius:8px;padding:8px 6px;text-align:center}
+.score-result{font-size:14px;font-weight:700;display:block}
+.score-pct{font-size:10px;color:var(--text2)}
+.flags-section{background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.2);border-radius:10px;padding:12px;margin-top:16px}
+.flags-title{font-size:10px;font-weight:700;margin-bottom:8px}
+.flag-item{font-size:11px;color:var(--red);padding:4px 0;line-height:1.4}
+.footer{text-align:center;padding:16px;font-size:10px;color:var(--text2);opacity:.5}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="header">
+    <div class="header-top">
+      <h1 class="logo">MAFIA SCORE</h1>
+      <span class="subtitle">World Cup 2026</span>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+  <main class="content" id="content"></main>
+  <footer class="footer"><span>Mafia Engine v2.0 — Data berdasarkan model probabilitas</span></footer>
+</div>
+
+<div class="modal-overlay" id="modal" style="display:none">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let matches = [];
+
+async function init() {
+  const res = await fetch(`${API}/matches`);
+  const data = await res.json();
+  matches = data.matches;
+  renderTabs();
+  renderMatches('all');
+}
+
+function renderTabs() {
+  const dates = [...new Set(matches.map(m => m.date))].sort();
+  const tabs = ['all', ...dates];
+  document.getElementById('tabs').innerHTML = tabs.map(t =>
+    `<button class="tab${t === 'all' ? ' active' : ''}" onclick="switchTab('${t}')">${
+      t === 'all' ? 'All' : t.replace('2026-', '')
+    }</button>`
+  ).join('');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderMatches(tab);
+}
+
+function statusStyle(status) {
+  switch(status) {
+    case 'finished': return { bg: '#1a2e1a', badge: '#2ecc71' };
+    case 'live': return { bg: '#2e1a1a', badge: '#e74c3c' };
+    default: return { bg: '#1a1a2e', badge: '#666' };
+  }
+}
+
+function renderMatches(tab) {
+  const filtered = tab === 'all' ? matches : matches.filter(m => m.date === tab);
+  const el = document.getElementById('content');
+  el.innerHTML = filtered.map(m => {
+    const s = statusStyle(m.status);
+    const isF = m.status === 'finished';
+    const isL = m.status === 'live';
+    const homeScore = isF ? m.home_score : (isL ? m.home_score : '-');
+    const awayScore = isF ? m.away_score : (isL ? m.away_score : '-');
+    const hClass = isF && m.home_score > m.away_score ? 'winner' : (isL ? 'live' : 'dash');
+    const aClass = isF && m.away_score > m.home_score ? 'winner' : (isL ? 'live' : 'dash');
+    return `<div class="match-card" style="border-left:3px solid ${s.badge}" onclick="openPrediction(${m.id})">
+      <div class="match-header">
+        <span class="match-stage">${m.stage}</span>
+        <span class="match-time" style="color:${s.badge}">${isL ? m.minute+"'" : m.time}</span>
+      </div>
+      <div class="match-teams">
+        <div class="team-row">
+          <span class="team-name">${m.home}</span>
+          <span class="team-score ${hClass}">${homeScore}</span>
+        </div>
+        <div class="team-row">
+          <span class="team-name">${m.away}</span>
+          <span class="team-score ${aClass}">${awayScore}</span>
+        </div>
+      </div>
+      <div class="match-status">
+        ${isL ? '<span class="live-dot"></span>' : ''}
+        <span>${isL ? 'LIVE' : isF ? 'FT' : 'Tap untuk prediksi'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function openPrediction(id) {
+  const m = matches.find(x => x.id === id);
+  const modal = document.getElementById('modal');
+  const body = document.getElementById('modal-body');
+  modal.style.display = 'flex';
+  body.innerHTML = `<div class="modal-header">
+    <div class="modal-teams"><span class="modal-team">${m.home}</span><span class="modal-vs">vs</span><span class="modal-team">${m.away}</span></div>
+    <div class="modal-meta">${m.stage} — ${m.date} ${m.time}</div>
+  </div>
+  <div class="modal-loading"><div class="spinner"></div><span>Mafia engine menghitung...</span></div>`;
+
+  try {
+    const res = await fetch(`${API}/predict/${encodeURIComponent(m.home)}/${encodeURIComponent(m.away)}`);
+    const p = await res.json();
+    if (p.error) {
+      body.innerHTML = `<div class="modal-header">...</div><div class="modal-error">${p.error}</div>`;
+      return;
+    }
+    body.innerHTML = renderPrediction(m, p);
+  } catch(e) {
+    body.innerHTML = `<div class="modal-header">...</div><div class="modal-error">Gagal memuat prediksi</div>`;
+  }
+}
+
+function renderPrediction(m, p) {
+  const homeXgPct = (p.home_xg / p.total_xg * 100).toFixed(0);
+  const awayXgPct = (p.away_xg / p.total_xg * 100).toFixed(0);
+  const scoresHtml = p.top_scores.slice(0, 6).map(s =>
+    `<div class="score-chip"><span class="score-result">${s.score}</span><span class="score-pct">${s.pct}%</span></div>`
+  ).join('');
+  const flagsHtml = p.red_flags && p.red_flags.length
+    ? `<div class="flags-section"><div class="flags-title">⚠️ RED FLAGS</div>${p.red_flags.map(f => `<div class="flag-item">${f}</div>`).join('')}</div>`
+    : '';
+
+  return `<div class="modal-header">
+    <div class="modal-teams"><span class="modal-team">${m.home}</span><span class="modal-vs">vs</span><span class="modal-team">${m.away}</span></div>
+    <div class="modal-meta">${m.stage} — ${m.date} ${m.time}</div>
+  </div>
+  <div class="prediction-content">
+    <div class="verdict-banner">
+      <span class="verdict-label">MAFIA VERDICT</span>
+      <span class="verdict-text">${p.verdict}</span>
+      <span class="verdict-score">Skor: ${p.top_score}</span>
+    </div>
+    <div class="xg-row">
+      <div class="xg-total">xG: ${p.total_xg.toFixed(2)}</div>
+      <div class="xg-bar">
+        <span class="xg-label">${m.home}</span>
+        <div class="xg-fill-bar"><div class="xg-fill home" style="width:${homeXgPct}%"></div></div>
+        <span class="xg-value">${p.home_xg.toFixed(2)}</span>
+      </div>
+      <div class="xg-bar">
+        <span class="xg-label">${m.away}</span>
+        <div class="xg-fill-bar"><div class="xg-fill away" style="width:${awayXgPct}%"></div></div>
+        <span class="xg-value">${p.away_xg.toFixed(2)}</span>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">1X2</div>
+        <div class="stat-row"><span class="stat-label">1 (${m.home})</span><span class="stat-pct">${p.home_win_pct}%</span><span class="stat-odds">@${p.fair_odds_1}</span></div>
+        <div class="stat-row"><span class="stat-label">X (Draw)</span><span class="stat-pct">${p.draw_pct}%</span><span class="stat-odds">@${p.fair_odds_x}</span></div>
+        <div class="stat-row"><span class="stat-label">2 (${m.away})</span><span class="stat-pct">${p.away_win_pct}%</span><span class="stat-odds">@${p.fair_odds_2}</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">O/U & BTTS</div>
+        <div class="stat-row"><span class="stat-label">Over 2.5</span><span class="stat-pct">${p.over_25_pct}%</span><span class="stat-odds">${p.avg_total_goals.toFixed(2)} avg</span></div>
+        <div class="stat-row"><span class="stat-label">Under 2.5</span><span class="stat-pct">${p.under_25_pct}%</span></div>
+        <div class="stat-row"><span class="stat-label">BTTS Yes</span><span class="stat-pct green">${p.btts_yes_pct}%</span></div>
+        <div class="stat-row"><span class="stat-label">BTTS No</span><span class="stat-pct">${p.btts_no_pct}%</span></div>
+      </div>
+    </div>
+    <div class="scores-section">
+      <div class="scores-title">TOP CORRECT SCORES</div>
+      <div class="scores-grid">${scoresHtml}</div>
+    </div>
+    ${flagsHtml}
+  </div>`;
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
